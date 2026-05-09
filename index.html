@@ -1,0 +1,255 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+#quiz-wrap { padding: 1.5rem 0; max-width: 640px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 1.5rem; }
+.header h2 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 6px; }
+.header p { font-size: 14px; color: var(--color-text-secondary); }
+.scoreboard { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+.score-card { flex: 1; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; text-align: center; }
+.score-card .label { font-size: 11px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.score-card .value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.progress-bar-wrap { background: var(--color-background-secondary); border-radius: 99px; height: 6px; margin-bottom: 1.5rem; overflow: hidden; }
+.progress-bar { height: 6px; border-radius: 99px; background: #1D9E75; transition: width 0.4s ease; }
+.question-box { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+.q-number { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 8px; }
+.q-text { font-size: 16px; color: var(--color-text-primary); line-height: 1.6; }
+.options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+.option-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 12px 16px; text-align: left; font-size: 15px; color: var(--color-text-primary); cursor: pointer; transition: background 0.15s, border-color 0.15s; line-height: 1.5; }
+.option-btn:hover:not(:disabled) { background: var(--color-background-secondary); border-color: var(--color-border-primary); }
+.option-btn.correct { background: #EAF3DE; border-color: #3B6D11; color: #27500A; }
+.option-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #791F1F; }
+.option-btn.reveal { background: #EAF3DE; border-color: #3B6D11; color: #27500A; }
+.feedback { border-radius: var(--border-radius-md); padding: 12px 16px; font-size: 14px; line-height: 1.6; margin-bottom: 1rem; display: none; }
+.feedback.show { display: block; }
+.feedback.correct-fb { background: #EAF3DE; color: #27500A; border: 0.5px solid #3B6D11; }
+.feedback.wrong-fb { background: #FCEBEB; color: #791F1F; border: 0.5px solid #A32D2D; }
+.next-btn { width: 100%; padding: 12px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-primary); font-size: 15px; cursor: pointer; font-weight: 500; display: none; transition: background 0.15s; }
+.next-btn:hover { background: var(--color-background-tertiary); }
+.next-btn.show { display: block; }
+.results { text-align: center; padding: 2rem 1rem; display: none; }
+.results.show { display: block; }
+.results h3 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 8px; }
+.results .big-score { font-size: 48px; font-weight: 500; margin: 1rem 0; }
+.results p { font-size: 15px; color: var(--color-text-secondary); margin-bottom: 1.5rem; line-height: 1.6; }
+.results .restart-btn { padding: 12px 32px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-primary); font-size: 15px; cursor: pointer; font-weight: 500; }
+.results .restart-btn:hover { background: var(--color-background-tertiary); }
+.timer-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; }
+.timer-label { font-size: 13px; color: var(--color-text-secondary); }
+.timer-val { font-size: 15px; font-weight: 500; color: var(--color-text-primary); min-width: 28px; }
+</style>
+
+<div id="quiz-wrap">
+  <h2 class="sr-only">Κουίζ Κόστους Ευκαιρίας για μαθητές Γ΄ Γυμνασίου</h2>
+  <div class="header">
+    <h2>Κόστος Ευκαιρίας</h2>
+    <p>10 ερωτήσεις από την καθημερινή ζωή</p>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-card"><div class="label">Σκορ</div><div class="value" id="score-val">0</div></div>
+    <div class="score-card"><div class="label">Σωστά</div><div class="value" id="correct-val">0</div></div>
+    <div class="score-card"><div class="label">Ερώτηση</div><div class="value" id="qnum-val">1/10</div></div>
+  </div>
+
+  <div class="progress-bar-wrap"><div class="progress-bar" id="progress" style="width:0%"></div></div>
+
+  <div id="game-area">
+    <div class="question-box">
+      <div class="q-number" id="q-number">Ερώτηση 1 από 10</div>
+      <div class="q-text" id="q-text"></div>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn">Επόμενη ερώτηση →</button>
+  </div>
+
+  <div class="results" id="results">
+    <h3>Τελείωσες!</h3>
+    <div class="big-score" id="final-score"></div>
+    <p id="final-msg"></p>
+    <button class="restart-btn" onclick="restart()">Παίξε ξανά</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Ο Νίκος έχει 10 ευρώ και διαλέγει να αγοράσει ένα σάντουιτς αντί για ένα παγωτό. Ποιο είναι το κόστος ευκαιρίας της επιλογής του;",
+    opts: ["Τα 10 ευρώ που ξόδεψε", "Το παγωτό που δεν αγόρασε", "Και το σάντουιτς και το παγωτό", "Δεν υπάρχει κόστος ευκαιρίας"],
+    correct: 1,
+    fb: "Σωστά! Κόστος ευκαιρίας είναι αυτό που θυσιάζεις όταν κάνεις μια επιλογή. Ο Νίκος θυσίασε το παγωτό."
+  },
+  {
+    q: "Η Μαρία έχει ελεύθερο απόγευμα. Μπορεί να πάει σινεμά ή να μελετήσει για τη μαθηματικά. Επιλέγει το σινεμά. Ποιο είναι το κόστος ευκαιρίας;",
+    opts: ["Τα χρήματα για το εισιτήριο", "Η διασκέδαση στο σινεμά", "Ο χρόνος μελέτης για τα μαθηματικά", "Το ποπ κορν"],
+    correct: 2,
+    fb: "Σωστά! Διαλέγοντας σινεμά, η Μαρία θυσιάζει τη μελέτη. Αυτή είναι η καλύτερη εναλλακτική που παράτησε."
+  },
+  {
+    q: "Ο Κώστας παίζει βιντεοπαιχνίδια για 2 ώρες αντί να κάνει τις ασκήσεις του. Το κόστος ευκαιρίας είναι:",
+    opts: ["Η ηλεκτρική ενέργεια του υπολογιστή", "Οι 2 ώρες που θα μπορούσε να μελετά", "Η συνδρομή στο παιχνίδι", "Καμία απώλεια, γιατί το παιχνίδι αξίζει"],
+    correct: 1,
+    fb: "Σωστά! Οι 2 ώρες μελέτης που θυσίασε είναι το κόστος ευκαιρίας. Ο χρόνος είναι πολύτιμος πόρος!"
+  },
+  {
+    q: "Η Σοφία έχει 20 ευρώ. Μπορεί να αγοράσει ένα βιβλίο, μια ζώνη ή να αποταμιεύσει. Αγοράζει το βιβλίο. Ποιο είναι το κόστος ευκαιρίας;",
+    opts: ["Και η ζώνη και τα αποταμιευμένα χρήματα", "Μόνο η ζώνη, γιατί ήταν δεύτερη επιλογή", "Τα 20 ευρώ συνολικά", "Δεν έχει κόστος ευκαιρίας γιατί αγόρασε βιβλίο"],
+    correct: 1,
+    fb: "Σωστά! Κόστος ευκαιρίας είναι η καλύτερη εναλλακτική που δεν διάλεξες — δηλαδή η δεύτερη προτίμησή σου, η ζώνη."
+  },
+  {
+    q: "Ο Γιώργης μπορεί να δουλέψει το Σάββατο σε μια καφετέρια και να βγάλει 30 ευρώ, ή να πάει εκδρομή με τους φίλους. Πηγαίνει εκδρομή. Ποιο είναι το κόστος ευκαιρίας;",
+    opts: ["Το κόστος του εισιτηρίου της εκδρομής", "Τα 30 ευρώ που δεν κέρδισε", "Η κούραση από τη δουλειά", "Δεν υπάρχει κόστος, γιατί η παρέα έχει αξία"],
+    correct: 1,
+    fb: "Σωστά! Τα 30 ευρώ που θα κέρδιζε δουλεύοντας είναι αυτό που θυσίασε. Κάθε επιλογή έχει κόστος."
+  },
+  {
+    q: "Μια παρέα θα πάει διακοπές. Διαλέγουν να πάνε στη θάλασσα αντί στα βουνά. Ποιο είναι το κόστος ευκαιρίας αυτής της επιλογής;",
+    opts: ["Τα χρήματα για τα εισιτήρια", "Η διαμονή στη θάλασσα", "Η εκδρομή στα βουνά που δεν έκαναν", "Ο καιρός στη θάλασσα"],
+    correct: 2,
+    fb: "Σωστά! Η εκδρομή στα βουνά — αυτό που παράτησαν — είναι το κόστος ευκαιρίας."
+  },
+  {
+    q: "Ο Δήμος έχει 1 ώρα. Μπορεί να γυμναστεί ή να κοιμηθεί. Διαλέγει τον ύπνο. Πριν όμως αποφασίσει, σκέφτεται: 'αν κοιμηθώ, χάνω την προπόνηση'. Αυτό το σκεπτικό ονομάζεται:",
+    opts: ["Κόστος αγοράς", "Κόστος ευκαιρίας", "Κόστος παραγωγής", "Τιμή ισορροπίας"],
+    correct: 1,
+    fb: "Σωστά! Αυτό ακριβώς είναι το κόστος ευκαιρίας: η αξία της καλύτερης εναλλακτικής που θυσιάζεις."
+  },
+  {
+    q: "Η Αννα αγοράζει νέα αθλητικά παπούτσια για 50 ευρώ αντί να αποταμιεύσει για ένα κινητό. Τι είναι το κόστος ευκαιρίας;",
+    opts: ["Τα 50 ευρώ", "Η αποταμίευση για το κινητό", "Η φθορά των παπουτσιών", "Η τιμή του καταστήματος"],
+    correct: 1,
+    fb: "Σωστά! Η ευκαιρία να αποταμιεύσει για το κινητό είναι αυτό που θυσίασε η Άννα."
+  },
+  {
+    q: "Ποια πρόταση περιγράφει σωστά το κόστος ευκαιρίας;",
+    opts: [
+      "Είναι το συνολικό χρήμα που ξοδεύεις",
+      "Είναι η αξία της καλύτερης εναλλακτικής που παρατάς κάνοντας μια επιλογή",
+      "Είναι το κόστος παραγωγής ενός προϊόντος",
+      "Είναι το κέρδος από μια επιχείρηση"
+    ],
+    correct: 1,
+    fb: "Σωστά! Αυτός είναι ο ορισμός του κόστους ευκαιρίας: η αξία της καλύτερης εναλλακτικής που θυσιάζεις."
+  },
+  {
+    q: "Η Ελένη περνάει 3 ώρες στο TikTok το βράδυ αντί να κοιμηθεί νωρίς. Την άλλη μέρα νιώθει κουρασμένη στο σχολείο. Ποιο ήταν το κόστος ευκαιρίας;",
+    opts: [
+      "Η συνδρομή στο TikTok",
+      "Οι 3 ώρες ύπνου και ξεκούρασης που θυσίασε",
+      "Τα video που παρακολούθησε",
+      "Δεν υπάρχει κόστος γιατί ήταν η επιλογή της"
+    ],
+    correct: 1,
+    fb: "Σωστά! Ο ύπνος και η ξεκούραση που θυσίασε είναι το κόστος ευκαιρίας. Κάθε επιλογή έχει τίμημα!"
+  }
+];
+
+let current = 0, score = 0, correctCount = 0, answered = false;
+
+function shuffle(arr) {
+  const a = [...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
+}
+
+let shuffledQ = [];
+
+function init() {
+  shuffledQ = shuffle(questions);
+  current = 0; score = 0; correctCount = 0;
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('game-area').style.display = '';
+  updateScoreboard();
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  const q = shuffledQ[current];
+  document.getElementById('q-number').textContent = `Ερώτηση ${current+1} από 10`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('qnum-val').textContent = `${current+1}/10`;
+  document.getElementById('progress').style.width = `${(current/10)*100}%`;
+
+  const optWrap = document.getElementById('options');
+  optWrap.innerHTML = '';
+  const shuffledOpts = q.opts.map((o,i)=>({text:o,idx:i}));
+  shuffledOpts.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = o.text;
+    btn.onclick = () => select(btn, o.idx, shuffledOpts);
+    optWrap.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.textContent = '';
+  document.getElementById('next-btn').className = 'next-btn';
+}
+
+function select(btn, idx, shuffledOpts) {
+  if(answered) return;
+  answered = true;
+  const q = shuffledQ[current];
+  const allBtns = document.querySelectorAll('.option-btn');
+
+  allBtns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+  if(idx === q.correct) {
+    btn.className = 'option-btn correct';
+    fb.className = 'feedback show correct-fb';
+    fb.textContent = '✓ ' + q.fb;
+    score += 10;
+    correctCount++;
+  } else {
+    btn.className = 'option-btn wrong';
+    fb.className = 'feedback show wrong-fb';
+    fb.textContent = '✗ ' + q.fb;
+    allBtns.forEach(b => {
+      const thisIdx = shuffledOpts.find(o => o.text === b.textContent)?.idx;
+      if(thisIdx === q.correct) b.className = 'option-btn reveal';
+    });
+  }
+
+  updateScoreboard();
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.className = 'next-btn show';
+  nextBtn.textContent = current < 9 ? 'Επόμενη ερώτηση →' : 'Δες το αποτέλεσμά σου →';
+}
+
+function updateScoreboard() {
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('correct-val').textContent = correctCount;
+}
+
+document.getElementById('next-btn').onclick = function() {
+  current++;
+  if(current >= 10) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+};
+
+function showResults() {
+  document.getElementById('game-area').style.display = 'none';
+  document.getElementById('progress').style.width = '100%';
+  const r = document.getElementById('results');
+  r.classList.add('show');
+  const pct = Math.round((correctCount/10)*100);
+  document.getElementById('final-score').textContent = `${correctCount}/10`;
+  let msg = '';
+  if(pct === 100) msg = 'Τέλειο! Κατάλαβες πλήρως το κόστος ευκαιρίας. Έτοιμος για τα οικονομικά!';
+  else if(pct >= 70) msg = 'Πολύ καλά! Έχεις καλή κατανόηση. Ξαναδιάβασε τις ερωτήσεις που έχασες.';
+  else if(pct >= 50) msg = 'Καλή αρχή! Μερικές έννοιες χρειάζονται λίγη ακόμα εξάσκηση.';
+  else msg = 'Μην ανησυχείς — ξαναπαίξε και θα τα δεις πιο καθαρά!';
+  document.getElementById('final-msg').textContent = msg;
+}
+
+function restart() { init(); }
+
+init();
+</script>
